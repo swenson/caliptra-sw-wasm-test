@@ -22,8 +22,6 @@ on:
 
 permissions:
   contents: read
-  # To sign in to Google Cloud as this workflow.
-  id-token: write
 
 jobs:
   build_and_test:
@@ -105,34 +103,11 @@ jobs:
             /tmp/nextest-list.json
 
 
-      - name: Sign in to Google Cloud
-        if: (success() || failure()) && vars.TEST_SITE_GCS != '' && github.event_name != 'pull_request'
-        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+      - name: Link failed tests to the browser
+        if: (success() || failure()) && vars.TEST_SITE_URL != ''
+        continue-on-error: true
+        uses: swenson/caliptra-wasm/actions/link-failed-tests@9ae9f5edb103fbbca675580f5389b90d54ecdb24
         with:
-          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
-
-      - name: Show local changes
-        if: success() || failure()
-        run: git status --short
-
-      # With TEST_SITE_GCS set, the summary links each failed test to the
-      # page that reruns it. A pull request's job gets no credentials when
-      # it comes from a fork, so it uploads nothing: publish-test-site.yml
-      # publishes its artifact at the address given here.
-      - name: Build the tests for the browser
-        id: test-site
-        if: success() || failure()
-        uses: swenson/caliptra-wasm/actions/build-test-site@7688635c00482060f616353c19b280582a97a857
-        with:
-          firmware: /tmp/caliptra-test-firmware
           junit: /tmp/junit.xml
-          gcs: ${{ vars.TEST_SITE_GCS != '' && github.event_name != 'pull_request' && format('{0}/{1}', vars.TEST_SITE_GCS, github.sha) || '' }}
-          url: ${{ vars.TEST_SITE_URL != '' && github.event_name == 'pull_request' && format('{0}/pr/{1}', vars.TEST_SITE_URL, github.event.pull_request.head.sha) || '' }}
-
-      - name: Upload the browser tests
-        uses: actions/upload-artifact@v4
-        if: (success() || failure()) && steps.test-site.outputs.site != ''
-        with:
-          name: caliptra-test-site${{ inputs.artifact-suffix }}
-          path: ${{ steps.test-site.outputs.site }}
-          retention-days: 3
+          url: ${{ vars.TEST_SITE_URL }}/${{ github.event.pull_request.head.sha && format('pr/{0}', github.event.pull_request.head.sha) || github.sha }}
+          title: sw-emulator${{ inputs.artifact-suffix }}
