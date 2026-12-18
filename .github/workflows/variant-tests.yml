@@ -1,0 +1,91 @@
+# Licensed under the Apache-2.0 license
+# A small matrix of test variants, as the nightly has: each job runs a few
+# runtime tests, builds its variant for the browser into the commit's site,
+# and links its failed tests.
+name: Variant tests
+
+on:
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: Upload to the bucket (otherwise keep artifacts for the publish workflow)
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: read
+      id-token: write
+      deployments: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: rom-2.1.0-itrng, rom: "2.1.0", hw: "2.1", features: "slow_tests,itrng" }
+          - { name: hw-latest-etrng, rom: latest, hw: latest, features: slow_tests }
+    env:
+      NEXTEST_VERSION: 0.9.100
+      CACHE_BUSTER: f7c64774f17c
+      CALIPTRA_HW_REV: ${{ matrix.hw }}
+      CPTRA_ROM_TYPE: ROM_WITH_UART
+    steps:
+      - name: Restore cargo-nextest binary
+        uses: actions/cache/restore@v3
+        id: nextest_bin_restore
+        with:
+          path: ~/.cargo/bin/cargo-nextest
+          key: nextest-bin-${{ env.NEXTEST_VERSION}}-${{ env.CACHE_BUSTER }}
+
+      - name: Install cargo-nextest
+        if: steps.nextest_bin_restore.outputs.cache-hit != 'true'
+        run: cargo install cargo-nextest --version ${NEXTEST_VERSION} --locked --no-default-features --features=default-no-update
+
+      - name: Checkout repo
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 #v5
+
+      - name: Set the ROM version
+        if: matrix.rom != 'latest'
+        env:
+          ROM: ${{ matrix.rom }}
+        run: |
+          echo "CPTRA_CI_ROM_VERSION=$ROM" >> "$GITHUB_ENV"
+          echo "FIPS_TEST_ROM_EXP_VERSION=${ROM//./_}" >> "$GITHUB_ENV"
+
+      - name: Build firmware
+        run: |
+          mkdir /tmp/caliptra-test-firmware
+          cargo run -p caliptra-builder -- --all_elfs /tmp/caliptra-test-firmware
+
+      - name: Run a few runtime tests
+        env:
+          FEATURES: ${{ matrix.features }}
+        run: |
+          export CALIPTRA_PREBUILT_FW_DIR=/tmp/caliptra-test-firmware
+          cargo-nextest nextest run -p caliptra-runtime --features="$FEATURES" \
+            --no-fail-fast --profile=nightly -E 'test(test_aes_gcm) | test(test_boot::)'
+
+      - name: Build the tests for the browser
+        if: success() || failure()
+        uses: swenson/caliptra-wasm/actions/build-test-site@23748633357e6c1a82e375129265c3a9e665fdaa
+        with:
+          name: ${{ matrix.name }}
+          features: ${{ matrix.features }}
+          firmware: /tmp/caliptra-test-firmware
+          gcs: ${{ inputs.upload && vars.TEST_SITE_GCS || '' }}
+          workload-identity-provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          environment: browser-tests
+
+      - name: Link failed tests to the browser
+        if: success() || failure()
+        uses: swenson/caliptra-wasm/actions/link-failed-tests@23748633357e6c1a82e375129265c3a9e665fdaa
+        with:
+          junit: /tmp/junit.xml
+          url: ${{ vars.TEST_SITE_URL }}
+          name: ${{ matrix.name }}
+          title: ${{ matrix.name }}
