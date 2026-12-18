@@ -105,9 +105,8 @@ jobs:
 
       - name: Link failed tests to the browser
         if: (success() || failure()) && vars.TEST_SITE_URL != ''
-        continue-on-error: true
-        uses: swenson/caliptra-wasm/actions/link-failed-tests@9ae9f5edb103fbbca675580f5389b90d54ecdb24
+        uses: swenson/caliptra-wasm/actions/link-failed-tests@d9c00e659598b160df0aab451e95005d5bbd99b1
         with:
           junit: /tmp/junit.xml
-          url: ${{ vars.TEST_SITE_URL }}/${{ github.event.pull_request.head.sha && format('pr/{0}', github.event.pull_request.head.sha) || github.sha }}
+          url: ${{ vars.TEST_SITE_URL }}
           title: sw-emulator${{ inputs.artifact-suffix }}
