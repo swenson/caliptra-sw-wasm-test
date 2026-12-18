@@ -16,7 +16,6 @@ jobs:
   publish:
     # In this test repository a branch named fork-* is treated as a fork's.
     if: >-
-      vars.TEST_SITE_GCS != '' &&
       github.event.workflow_run.event == 'pull_request' &&
       (github.event.workflow_run.head_repository.full_name != github.repository ||
        startsWith(github.event.workflow_run.head_branch, 'fork-'))
@@ -29,13 +28,9 @@ jobs:
       id-token: write
       deployments: write
     steps:
-      - name: Sign in to Google Cloud
-        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
-        with:
-          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
-
       - name: Publish the tests
-        uses: swenson/caliptra-wasm/actions/publish-test-site@4ad2839bbc3dc0a665d12d7a1148cd9dc3ddba71
+        uses: swenson/caliptra-wasm/actions/publish-test-site@d9c00e659598b160df0aab451e95005d5bbd99b1
         with:
-          gcs: ${{ vars.TEST_SITE_GCS }}/pr/${{ github.event.workflow_run.head_sha }}
-          environment: browser-tests-preview
+          gcs: ${{ vars.TEST_SITE_GCS }}
+          workload-identity-provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          environment: browser-tests
