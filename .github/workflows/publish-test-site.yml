@@ -1,0 +1,32 @@
+# Licensed under the Apache-2.0 license
+# Publish the browser tests that a pull request's job built. That job may
+# come from a fork and gets no credentials. This workflow runs from the
+# default branch with the repository's own.
+name: Publish browser tests
+
+on:
+  workflow_run:
+    workflows: [Emulator tests]
+    types: [completed]
+
+permissions:
+  contents: read
+  # To download the other run's artifact.
+  actions: read
+  # To sign in to Google Cloud as this workflow.
+  id-token: write
+
+jobs:
+  publish:
+    if: github.event.workflow_run.event == 'pull_request' && vars.TEST_SITE_GCS != ''
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Sign in to Google Cloud
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+
+      - name: Publish the tests
+        uses: swenson/caliptra-wasm/actions/publish-test-site@7688635c00482060f616353c19b280582a97a857
+        with:
+          gcs: ${{ vars.TEST_SITE_GCS }}/pr/${{ github.event.workflow_run.head_sha }}
