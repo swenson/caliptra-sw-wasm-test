@@ -1,0 +1,41 @@
+# Licensed under the Apache-2.0 license
+# Publish the browser site that a pull request from a fork built. That job
+# gets no credentials. This workflow runs from the default branch with the
+# repository's own.
+name: Publish browser site
+
+on:
+  workflow_run:
+    workflows: [Browser site]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    # In this test repository a branch named fork-* is treated as a fork's.
+    if: >-
+      vars.TEST_SITE_GCS != '' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      (github.event.workflow_run.head_repository.full_name != github.repository ||
+       startsWith(github.event.workflow_run.head_branch, 'fork-'))
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      # To download the other run's artifact.
+      actions: read
+      # To sign in to Google Cloud as this workflow.
+      id-token: write
+      deployments: write
+    steps:
+      - name: Sign in to Google Cloud
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+
+      - name: Publish the tests
+        uses: swenson/caliptra-wasm/actions/publish-test-site@9ae9f5edb103fbbca675580f5389b90d54ecdb24
+        with:
+          gcs: ${{ vars.TEST_SITE_GCS }}/pr/${{ github.event.workflow_run.head_sha }}
+          environment: browser-tests-preview

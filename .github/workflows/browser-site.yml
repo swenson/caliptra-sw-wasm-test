@@ -1,0 +1,68 @@
+# Licensed under the Apache-2.0 license
+# Build the integration tests for the browser and publish them, so that any
+# test of the commit can be rerun on a page. The site is an extra to the
+# tests: every step may fail without failing the job.
+name: Browser site
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      suites:
+        description: package:test-target pairs to build (default, all of them)
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browser-site-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: read
+      # To sign in to Google Cloud as this workflow.
+      id-token: write
+      deployments: write
+    env:
+      # A pull request from a fork cannot sign in: publish-browser-site.yml
+      # publishes its artifact. In this test repository a branch named
+      # fork-* is treated as a fork's.
+      PUBLISH: ${{ vars.TEST_SITE_GCS != '' && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && !startsWith(github.head_ref, 'fork-'))) }}
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 #v5
+
+      - name: Sign in to Google Cloud
+        if: env.PUBLISH == 'true'
+        continue-on-error: true
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+
+      - name: Build the tests for the browser
+        id: site
+        continue-on-error: true
+        uses: swenson/caliptra-wasm/actions/build-test-site@9ae9f5edb103fbbca675580f5389b90d54ecdb24
+        with:
+          suites: ${{ inputs.suites }}
+          gcs: ${{ env.PUBLISH == 'true' && format('{0}/{1}', vars.TEST_SITE_GCS, github.event.pull_request.head.sha && format('pr/{0}', github.event.pull_request.head.sha) || github.sha) || '' }}
+          environment: ${{ github.event_name == 'pull_request' && 'browser-tests-preview' || 'browser-tests' }}
+
+      - name: Keep the site for publish-browser-site.yml
+        if: env.PUBLISH != 'true' && steps.site.outputs.site != ''
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: caliptra-test-site
+          path: ${{ steps.site.outputs.site }}
+          retention-days: 1
+
+      - name: Warn if the site was not built
+        if: steps.site.outcome == 'failure'
+        run: echo "::warning::The integration tests were not built for the browser. The tests themselves are not affected."
