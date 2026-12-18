@@ -105,7 +105,7 @@ jobs:
 
       - name: Link failed tests to the browser
         if: (success() || failure()) && vars.TEST_SITE_URL != ''
-        uses: swenson/caliptra-wasm/actions/link-failed-tests@a5b8964f81e9af66ef47b4e0d2211161e9827f01
+        uses: swenson/caliptra-wasm/actions/link-failed-tests@d77a297e0cccae5b0fe31aa37a532f3959c6594d
         with:
           junit: /tmp/junit.xml
           url: ${{ vars.TEST_SITE_URL }}
