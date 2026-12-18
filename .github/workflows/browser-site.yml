@@ -48,7 +48,7 @@ jobs:
       - name: Build the tests for the browser
         id: site
         continue-on-error: true
-        uses: swenson/caliptra-wasm/actions/build-test-site@9ae9f5edb103fbbca675580f5389b90d54ecdb24
+        uses: swenson/caliptra-wasm/actions/build-test-site@4ad2839bbc3dc0a665d12d7a1148cd9dc3ddba71
         with:
           suites: ${{ inputs.suites }}
           gcs: ${{ env.PUBLISH == 'true' && format('{0}/{1}', vars.TEST_SITE_GCS, github.event.pull_request.head.sha && format('pr/{0}', github.event.pull_request.head.sha) || github.sha) || '' }}
