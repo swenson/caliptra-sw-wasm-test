@@ -8,6 +8,15 @@ on:
   workflow_run:
     workflows: [Browser site]
     types: [completed]
+  # To publish the artifacts of a Variant tests run that did not upload.
+  workflow_dispatch:
+    inputs:
+      run-id:
+        description: The run whose artifacts to publish
+        required: true
+      commit:
+        description: That run's commit
+        required: true
 
 permissions:
   contents: read
@@ -16,9 +25,10 @@ jobs:
   publish:
     # In this test repository a branch named fork-* is treated as a fork's.
     if: >-
-      github.event.workflow_run.event == 'pull_request' &&
-      (github.event.workflow_run.head_repository.full_name != github.repository ||
-       startsWith(github.event.workflow_run.head_branch, 'fork-'))
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.event == 'pull_request' &&
+       (github.event.workflow_run.head_repository.full_name != github.repository ||
+        startsWith(github.event.workflow_run.head_branch, 'fork-')))
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -29,8 +39,11 @@ jobs:
       deployments: write
     steps:
       - name: Publish the tests
-        uses: swenson/caliptra-wasm/actions/publish-test-site@d77a297e0cccae5b0fe31aa37a532f3959c6594d
+        uses: swenson/caliptra-wasm/actions/publish-test-site@23748633357e6c1a82e375129265c3a9e665fdaa
         with:
           gcs: ${{ vars.TEST_SITE_GCS }}
           workload-identity-provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           environment: browser-tests
+          run-id: ${{ inputs.run-id || github.event.workflow_run.id }}
+          commit: ${{ inputs.commit || github.event.workflow_run.head_sha }}
+          path: ${{ inputs.commit && format('manual/{0}', inputs.commit) || format('pr/{0}', github.event.workflow_run.head_sha) }}
