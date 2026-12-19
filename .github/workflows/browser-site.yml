@@ -34,7 +34,7 @@ jobs:
         uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 #v5
 
       - name: Build the tests for the browser
-        uses: swenson/caliptra-wasm/actions/build-test-site@9f6242d65d90d18bfa8756cb627bdda0d8059b3b
+        uses: swenson/caliptra-wasm/actions/build-test-site@f894e4116f56663856fdb3d9b1f691d7c4c1827c
         with:
           suites: ${{ inputs.suites }}
           # In this test repository a branch named fork-* is treated as a
