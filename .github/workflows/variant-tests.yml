@@ -72,7 +72,7 @@ jobs:
 
       - name: Build the tests for the browser
         if: success() || failure()
-        uses: swenson/caliptra-wasm/actions/build-test-site@23748633357e6c1a82e375129265c3a9e665fdaa
+        uses: swenson/caliptra-wasm/actions/build-test-site@9f6242d65d90d18bfa8756cb627bdda0d8059b3b
         with:
           name: ${{ matrix.name }}
           features: ${{ matrix.features }}
@@ -83,7 +83,7 @@ jobs:
 
       - name: Link failed tests to the browser
         if: success() || failure()
-        uses: swenson/caliptra-wasm/actions/link-failed-tests@23748633357e6c1a82e375129265c3a9e665fdaa
+        uses: swenson/caliptra-wasm/actions/link-failed-tests@9f6242d65d90d18bfa8756cb627bdda0d8059b3b
         with:
           junit: /tmp/junit.xml
           url: ${{ vars.TEST_SITE_URL }}

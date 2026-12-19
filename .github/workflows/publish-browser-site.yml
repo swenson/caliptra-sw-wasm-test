@@ -39,7 +39,7 @@ jobs:
       deployments: write
     steps:
       - name: Publish the tests
-        uses: swenson/caliptra-wasm/actions/publish-test-site@23748633357e6c1a82e375129265c3a9e665fdaa
+        uses: swenson/caliptra-wasm/actions/publish-test-site@9f6242d65d90d18bfa8756cb627bdda0d8059b3b
         with:
           gcs: ${{ vars.TEST_SITE_GCS }}
           workload-identity-provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
