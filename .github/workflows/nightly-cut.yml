@@ -65,4 +65,4 @@ jobs:
           junit: ${{ steps.junit.outputs.files }}
           url: ${{ vars.TEST_SITE_URL }}
           name: rom-2.1.0-itrng-log
-          title: FPGA-standin
+          title: FPGA

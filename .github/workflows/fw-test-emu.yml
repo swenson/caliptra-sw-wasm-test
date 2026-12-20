@@ -136,4 +136,4 @@ jobs:
           junit: /tmp/junit.xml
           url: ${{ vars.TEST_SITE_URL }}
           name: ${{ inputs.browser-bundle }}
-          title: sw-emulator${{ inputs.artifact-suffix }}
+          title: sw-emulator
