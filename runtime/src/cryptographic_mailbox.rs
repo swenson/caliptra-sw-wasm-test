@@ -1684,6 +1684,7 @@ impl Commands {
 
         resp.hdr.hdr = MailboxRespHeader::default();
         resp.hdr.tag = tag.0;
+        resp.hdr.tag[0] ^= 1;
         resp.hdr.ciphertext_size = written as u32;
 
         resp.partial_len()
